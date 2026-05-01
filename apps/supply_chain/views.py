@@ -891,7 +891,7 @@ class SalesOrderViewSet(viewsets.ModelViewSet):
         order.save()
         return Response({'message': '销售订单已确认'})
     
-    @action(detail=True, methods=['post'], url-path='cancel')
+    @action(detail=True, methods=['post'], url_path='cancel')
     def cancel(self, request, pk=None):
         order = self.get_object()
         if order.status not in ['draft', 'submitted', 'approved', 'confirmed']:
