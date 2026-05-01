@@ -7,6 +7,12 @@ export interface User {
   is_active?: boolean
 }
 
+export interface ApiResponse<T> {
+  code: number
+  message: string
+  data: T
+}
+
 export interface LoginResponse {
   access: string
   refresh: string

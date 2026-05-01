@@ -1,9 +1,9 @@
 import { request } from './request'
-import type { LoginResponse, RefreshTokenResponse, User } from '@/types'
+import type { LoginResponse, RefreshTokenResponse, User, ApiResponse } from '@/types'
 
 export const authApi = {
   login(data: { username: string; password: string }) {
-    return request.post<LoginResponse>('/token/', data)
+    return request.post<ApiResponse<LoginResponse>>('/auth/login/', data)
   },
 
   refreshToken(refresh: string) {
@@ -11,10 +11,14 @@ export const authApi = {
   },
 
   getCurrentUser() {
-    return request.get<User>('/users/me/')
+    return request.get<ApiResponse<User>>('/auth/user-info/')
+  },
+
+  logout() {
+    return request.post('/auth/logout/', {})
   },
 
   changePassword(data: { old_password: string; new_password: string }) {
-    return request.post('/users/change-password/', data)
+    return request.post('/auth/change-password/', data)
   },
 }

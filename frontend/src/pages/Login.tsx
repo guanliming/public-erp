@@ -16,10 +16,14 @@ const Login: React.FC = () => {
     setLoading(true)
     try {
       const response = await authApi.login(values)
-      setToken(response.access, response.refresh)
-      setUser(response.user)
-      message.success('登录成功')
-      navigate('/')
+      if (response.code === 200) {
+        setToken(response.data.access, response.data.refresh)
+        setUser(response.data.user)
+        message.success('登录成功')
+        navigate('/')
+      } else {
+        message.error(response.message || '登录失败')
+      }
     } catch (error) {
       message.error('登录失败，请检查用户名和密码')
     } finally {
