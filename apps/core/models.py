@@ -149,6 +149,32 @@ class MenuPermission(models.Model):
         return f'{self.menu.name} - {self.permission.name}'
 
 
+class Department(models.Model):
+    """
+    部门
+    """
+    parent = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True,
+                              related_name='children', verbose_name='上级部门')
+    name = models.CharField('部门名称', max_length=100)
+    code = models.CharField('部门编码', max_length=30, unique=True)
+    description = models.TextField('描述', blank=True, null=True)
+    manager = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name='managed_departments', verbose_name='部门负责人')
+    sort = models.IntegerField('排序', default=0)
+    is_active = models.BooleanField('是否启用', default=True)
+    created_at = models.DateTimeField('创建时间', auto_now_add=True)
+    updated_at = models.DateTimeField('更新时间', auto_now=True)
+    
+    class Meta:
+        db_table = 'sys_department'
+        verbose_name = '部门'
+        verbose_name_plural = verbose_name
+        ordering = ['sort', 'code']
+    
+    def __str__(self):
+        return self.name
+
+
 class OperationLog(models.Model):
     LOG_TYPE_CHOICES = [
         ('login', '登录'),

@@ -14,12 +14,6 @@ from pathlib import Path
 import os
 from dotenv import load_dotenv
 
-try:
-    import pymysql
-    pymysql.install_as_MySQLdb()
-except ImportError:
-    pass
-
 load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -46,6 +40,11 @@ INSTALLED_APPS = [
     
     'apps.core',
     'apps.finance',
+    'apps.crm',
+    'apps.supply_chain',
+    'apps.hr',
+    'apps.production',
+    'apps.project',
 ]
 
 MIDDLEWARE = [
