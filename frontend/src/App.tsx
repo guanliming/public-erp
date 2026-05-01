@@ -25,6 +25,12 @@ import BankTransaction from '@/pages/finance/BankTransaction'
 
 import FinancialReport from '@/pages/finance/FinancialReport'
 
+import SupplierManagement from '@/pages/supplyChain/SupplierManagement'
+import ProductManagement from '@/pages/supplyChain/ProductManagement'
+import PurchaseOrderManagement from '@/pages/supplyChain/PurchaseOrderManagement'
+import InventoryQuery from '@/pages/supplyChain/InventoryQuery'
+import SalesOrderManagement from '@/pages/supplyChain/SalesOrderManagement'
+
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const token = useAuthStore((state) => state.token)
   return token ? <>{children}</> : <Navigate to="/login" replace />
@@ -66,6 +72,12 @@ function App() {
         <Route path="bank/transaction" element={<BankTransaction />} />
         
         <Route path="report" element={<FinancialReport />} />
+        
+        <Route path="supply-chain/supplier" element={<SupplierManagement />} />
+        <Route path="supply-chain/product" element={<ProductManagement />} />
+        <Route path="supply-chain/purchase-order" element={<PurchaseOrderManagement />} />
+        <Route path="supply-chain/inventory" element={<InventoryQuery />} />
+        <Route path="supply-chain/sales-order" element={<SalesOrderManagement />} />
       </Route>
     </Routes>
   )

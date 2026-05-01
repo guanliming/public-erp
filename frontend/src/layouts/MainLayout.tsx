@@ -20,6 +20,10 @@ import {
   CreditCardOutlined,
   ApartmentOutlined,
   TransactionOutlined,
+  ShoppingOutlined,
+  ShopOutlined,
+  InventoryOutlined,
+  CarOutlined,
 } from '@ant-design/icons'
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { useAuthStore, useSidebarStore } from '@/store/authStore'
@@ -143,6 +147,38 @@ const menuItems: MenuProps['items'] = [
     key: '/report',
     icon: <BarChartOutlined />,
     label: '财务报表',
+  },
+  {
+    key: 'supply-chain',
+    icon: <ShopOutlined />,
+    label: '供应链管理',
+    children: [
+      {
+        key: '/supply-chain/supplier',
+        icon: <UserOutlined />,
+        label: '供应商管理',
+      },
+      {
+        key: '/supply-chain/product',
+        icon: <ShoppingOutlined />,
+        label: '产品管理',
+      },
+      {
+        key: '/supply-chain/purchase-order',
+        icon: <CarOutlined />,
+        label: '采购订单',
+      },
+      {
+        key: '/supply-chain/inventory',
+        icon: <InventoryOutlined />,
+        label: '库存查询',
+      },
+      {
+        key: '/supply-chain/sales-order',
+        icon: <ShopOutlined />,
+        label: '销售订单',
+      },
+    ],
   },
 ]
 
