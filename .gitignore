@@ -116,7 +116,12 @@ ipython_config.py
 # pdm.toml
 .pdm-python
 .pdm-build/
+frontend/node_modules/*
+frontend/node_modules/
 
+# 构建/打包产物
+frontend/dist/
+frontend/build/
 # pixi
 #   Similar to Pipfile.lock, it is generally recommended to include pixi.lock in version control.
 # pixi.lock
