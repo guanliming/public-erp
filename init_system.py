@@ -16,7 +16,8 @@ DB_CONFIG = {
 }
 
 
-def create_database():
+def drop_and_create_database():
+    """删除数据库并重新创建"""
     config = DB_CONFIG.copy()
     db_name = config.pop('database')
     
@@ -45,9 +46,13 @@ def create_database():
             )
         
         with connection.cursor() as cursor:
-            cursor.execute(f"CREATE DATABASE IF NOT EXISTS `{db_name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;")
+            cursor.execute(f"DROP DATABASE IF EXISTS `{db_name}`;")
             connection.commit()
-            print(f"数据库 '{db_name}' 创建成功或已存在")
+            print(f"数据库 '{db_name}' 已删除（如果存在）")
+            
+            cursor.execute(f"CREATE DATABASE `{db_name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;")
+            connection.commit()
+            print(f"数据库 '{db_name}' 创建成功")
             
             cursor.execute(f"SHOW DATABASES LIKE '{db_name}';")
             if cursor.fetchone():
@@ -59,14 +64,27 @@ def create_database():
         print("1. 确保MySQL服务已启动")
         print("2. 确保用户名/密码正确 (dawn/123456)")
         print("3. 确保用户 'dawn' 有创建数据库的权限")
-        print("4. 如果使用MySQL 8.0+，可能需要安装 cryptography 包: pip install cryptography")
         sys.exit(1)
     finally:
         if connection:
             connection.close()
 
 
+def delete_existing_migrations():
+    """删除现有的迁移文件，保留 __init__.py"""
+    apps_dir = BASE_DIR / 'apps'
+    for app_dir in apps_dir.iterdir():
+        if app_dir.is_dir():
+            migrations_dir = app_dir / 'migrations'
+            if migrations_dir.exists():
+                for f in migrations_dir.iterdir():
+                    if f.name != '__init__.py' and f.name.endswith('.py'):
+                        f.unlink()
+                        print(f"  删除迁移文件: {f.name}")
+
+
 def run_migrations():
+    """按照正确的顺序执行数据库迁移"""
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
     
     import django
@@ -74,13 +92,32 @@ def run_migrations():
     
     from django.core.management import execute_from_command_line
     
-    print("开始执行数据库迁移...")
-    execute_from_command_line(['manage.py', 'makemigrations'])
+    print("\n步骤 1: 删除现有的迁移文件...")
+    delete_existing_migrations()
+    
+    print("\n步骤 2: 为 core 应用生成迁移（包含自定义 User 模型）...")
+    execute_from_command_line(['manage.py', 'makemigrations', 'core'])
+    
+    print("\n步骤 3: 为 finance 应用生成迁移...")
+    execute_from_command_line(['manage.py', 'makemigrations', 'finance'])
+    
+    print("\n步骤 4: 为其他应用生成迁移...")
+    other_apps = ['crm', 'supply_chain', 'hr', 'production', 'project']
+    for app in other_apps:
+        print(f"  为 {app} 生成迁移...")
+        try:
+            execute_from_command_line(['manage.py', 'makemigrations', app])
+        except SystemExit:
+            print(f"  跳过 {app}（可能没有变更）")
+    
+    print("\n步骤 5: 执行迁移...")
     execute_from_command_line(['manage.py', 'migrate'])
-    print("数据库迁移完成")
+    
+    print("\n数据库迁移完成")
 
 
 def create_superuser():
+    """创建超级用户"""
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
     
     import django
@@ -109,6 +146,7 @@ def create_superuser():
 
 
 def init_initial_data():
+    """初始化基础数据"""
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
     
     import django
@@ -242,8 +280,11 @@ if __name__ == '__main__':
     print("Public ERP 系统初始化")
     print("=" * 50)
     
-    print("\n1. 创建数据库...")
-    create_database()
+    print("\n【警告】此脚本将删除并重新创建数据库!")
+    print("数据库中所有现有数据将被清除!")
+    
+    print("\n1. 删除并重新创建数据库...")
+    drop_and_create_database()
     
     print("\n2. 执行数据库迁移...")
     run_migrations()
