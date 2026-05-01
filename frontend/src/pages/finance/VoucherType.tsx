@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react'
-import { Button, Table, Modal, Form, Input, Space, message, Popconfirm, Card } from 'antd'
+import { Button, Table, Modal, Form, Input, Select, Space, message, Popconfirm, Card } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { voucherTypeApi } from '@/services/finance'
 import type { VoucherType } from '@/types'
+
+const { Option } = Select
 
 const VoucherType: React.FC = () => {
   const [data, setData] = useState<VoucherType[]>([])
