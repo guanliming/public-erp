@@ -6,9 +6,6 @@ BASE_DIR = Path(__file__).resolve().parent
 
 sys.path.insert(0, str(BASE_DIR))
 
-import pymysql
-from pymysql.cursors import DictCursor
-
 DB_CONFIG = {
     'host': '127.0.0.1',
     'port': 3306,
@@ -24,16 +21,48 @@ def create_database():
     db_name = config.pop('database')
     
     try:
-        connection = pymysql.connect(**config)
+        try:
+            import MySQLdb
+            from MySQLdb.cursors import DictCursor
+            print("使用 MySQLdb (mysqlclient) 连接数据库...")
+        except ImportError:
+            import pymysql
+            from pymysql.cursors import DictCursor
+            pymysql.install_as_MySQLdb()
+            print("使用 pymysql 连接数据库...")
+        
+        connection = None
+        try:
+            connection = MySQLdb.connect(**config)
+        except NameError:
+            connection = pymysql.connect(
+                host=config['host'],
+                port=config['port'],
+                user=config['user'],
+                password=config['password'],
+                charset=config['charset'],
+                cursorclass=DictCursor
+            )
+        
         with connection.cursor() as cursor:
             cursor.execute(f"CREATE DATABASE IF NOT EXISTS `{db_name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;")
             connection.commit()
             print(f"数据库 '{db_name}' 创建成功或已存在")
+            
+            cursor.execute(f"SHOW DATABASES LIKE '{db_name}';")
+            if cursor.fetchone():
+                print(f"数据库 '{db_name}' 已确认存在")
+                
     except Exception as e:
         print(f"创建数据库失败: {e}")
+        print("\n可能的解决方案:")
+        print("1. 确保MySQL服务已启动")
+        print("2. 确保用户名/密码正确 (dawn/123456)")
+        print("3. 确保用户 'dawn' 有创建数据库的权限")
+        print("4. 如果使用MySQL 8.0+，可能需要安装 cryptography 包: pip install cryptography")
         sys.exit(1)
     finally:
-        if 'connection' in locals():
+        if connection:
             connection.close()
 
 
