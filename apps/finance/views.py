@@ -85,7 +85,24 @@ class AccountingPeriodViewSet(viewsets.ModelViewSet):
             serializer = self.get_serializer(period)
             return Response(serializer.data)
         
-        return Response({'error': '没有可用的会计期间'}, status=status.HTTP_404_NOT_FOUND)
+        from dateutil.relativedelta import relativedelta
+        year = today.year
+        month = today.month
+        start_date = timezone.make_aware(datetime(year, month, 1)).date()
+        end_date = start_date + relativedelta(months=1) - relativedelta(days=1)
+        
+        period = AccountingPeriod.objects.create(
+            year=year,
+            period=month,
+            name=f'{year}年{month}月',
+            start_date=start_date,
+            end_date=end_date,
+            status='active',
+            is_closed=False
+        )
+        
+        serializer = self.get_serializer(period)
+        return Response(serializer.data)
 
 
 class AccountCategoryViewSet(viewsets.ModelViewSet):
