@@ -40,7 +40,20 @@ export const useAuthStore = create<AuthState>()(
           const period = await accountingPeriodApi.getCurrent()
           set({ currentPeriod: period })
         } catch (error) {
-          console.error('Failed to fetch current period:', error)
+          console.warn('Failed to fetch current period:', error)
+          const today = new Date()
+          set({
+            currentPeriod: {
+              id: null,
+              name: '未设置会计期间',
+              year: today.getFullYear(),
+              period: today.getMonth() + 1,
+              status: 'inactive',
+              is_closed: false,
+              start_date: null,
+              end_date: null,
+            } as unknown as AccountingPeriod,
+          })
         }
       },
     }),
