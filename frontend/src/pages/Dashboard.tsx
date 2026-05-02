@@ -269,8 +269,6 @@ const Dashboard: React.FC = () => {
                   point={{ size: 5, shape: 'diamond' }}
                   label={{ style: { fill: '#aaa' } }}
                   tooltip={{ shared: true, showMarkers: false }}
-                  state={{ active: { shadow: false } }}
-                  interaction={{ type: 'active-region' }}
                 />
               </div>
             </Card>

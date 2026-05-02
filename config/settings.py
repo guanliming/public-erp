@@ -143,6 +143,7 @@ REST_FRAMEWORK = {
         'rest_framework.filters.SearchFilter',
         'rest_framework.filters.OrderingFilter',
     ),
+    'EXCEPTION_HANDLER': 'config.middleware.custom_exception_handler',
 }
 
 from datetime import timedelta
@@ -206,6 +207,11 @@ LOGGING = {
             'style': '{',
             'datefmt': '%Y-%m-%d %H:%M:%S',
         },
+        'detailed': {
+            'format': '[{asctime}] {levelname} [{name}:{lineno}] {funcName}() - {message}',
+            'style': '{',
+            'datefmt': '%Y-%m-%d %H:%M:%S',
+        },
     },
     'filters': {
         'require_debug_true': {
@@ -216,7 +222,8 @@ LOGGING = {
         'console': {
             'level': 'DEBUG',
             'class': 'logging.StreamHandler',
-            'formatter': 'standard',
+            'formatter': 'detailed',
+            'stream': 'ext://sys.stdout',
         },
         'console_debug': {
             'level': 'DEBUG',
@@ -230,7 +237,7 @@ LOGGING = {
             'filename': BASE_DIR / 'logs' / 'app.log',
             'maxBytes': 1024 * 1024 * 10,
             'backupCount': 5,
-            'formatter': 'standard',
+            'formatter': 'detailed',
             'encoding': 'utf-8',
         },
         'error_file': {
@@ -242,36 +249,52 @@ LOGGING = {
             'formatter': 'verbose',
             'encoding': 'utf-8',
         },
+        'error_console': {
+            'level': 'ERROR',
+            'class': 'logging.StreamHandler',
+            'formatter': 'detailed',
+            'stream': 'ext://sys.stderr',
+        },
     },
     'loggers': {
         'django': {
-            'handlers': ['console', 'file', 'error_file'],
+            'handlers': ['console', 'file', 'error_file', 'error_console'],
             'level': 'INFO',
             'propagate': True,
         },
         'django.request': {
-            'handlers': ['console', 'file', 'error_file'],
+            'handlers': ['console', 'file', 'error_file', 'error_console'],
             'level': 'DEBUG',
-            'propagate': False,
+            'propagate': True,
         },
         'django.db.backends': {
             'handlers': ['console'],
             'level': 'WARNING',
-            'propagate': False,
+            'propagate': True,
+        },
+        'django.server': {
+            'handlers': ['console', 'file'],
+            'level': 'INFO',
+            'propagate': True,
+        },
+        'rest_framework': {
+            'handlers': ['console', 'file', 'error_file', 'error_console'],
+            'level': 'DEBUG',
+            'propagate': True,
         },
         'apps': {
-            'handlers': ['console', 'file', 'error_file'],
+            'handlers': ['console', 'file', 'error_file', 'error_console'],
             'level': 'DEBUG',
             'propagate': True,
         },
         'config': {
-            'handlers': ['console', 'file', 'error_file'],
+            'handlers': ['console', 'file', 'error_file', 'error_console'],
             'level': 'DEBUG',
             'propagate': True,
         },
         '': {
-            'handlers': ['console', 'file'],
-            'level': 'INFO',
+            'handlers': ['console', 'file', 'error_file', 'error_console'],
+            'level': 'DEBUG' if DEBUG else 'INFO',
             'propagate': True,
         },
     },

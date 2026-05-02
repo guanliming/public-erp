@@ -1,8 +1,11 @@
 import logging
 import time
 import traceback
+from django.conf import settings
 from django.http import JsonResponse
 from django.utils.deprecation import MiddlewareMixin
+from rest_framework.views import exception_handler
+from rest_framework.response import Response
 
 logger = logging.getLogger(__name__)
 
@@ -80,13 +83,7 @@ class RequestLoggingMiddleware(MiddlewareMixin):
         )
         logger.error(f"[EXCEPTION TRACEBACK]\n{traceback.format_exc()}")
         
-        return JsonResponse(
-            {
-                'error': '服务器内部错误',
-                'detail': str(exception),
-            },
-            status=500
-        )
+        return None
 
 
 class ExceptionHandlerMiddleware(MiddlewareMixin):
@@ -95,16 +92,78 @@ class ExceptionHandlerMiddleware(MiddlewareMixin):
     """
     
     def process_exception(self, request, exception):
-        import logging
-        logger = logging.getLogger('apps')
+        duration = int((time.time() - getattr(request, 'start_time', time.time())) * 1000)
         
-        logger.error(f"Unhandled exception in {request.path}: {str(exception)}")
-        logger.error(traceback.format_exc())
+        user = getattr(request, 'user', None)
+        user_info = f"User: {user.username if user and user.is_authenticated else 'Anonymous'}"
+        
+        logger.critical(
+            f"[UNHANDLED EXCEPTION] {request.method} {request.path} | "
+            f"Exception: {type(exception).__name__}: {str(exception)} | "
+            f"Duration: {duration}ms | {user_info}"
+        )
+        logger.critical(f"[EXCEPTION STACKTRACE]\n{traceback.format_exc()}")
         
         return JsonResponse(
             {
                 'code': 500,
-                'message': f'服务器内部错误: {str(exception)}',
+                'error': '服务器内部错误',
+                'detail': str(exception) if settings.DEBUG else '请联系管理员',
             },
             status=500
         )
+
+
+def custom_exception_handler(exc, context):
+    """
+    自定义 DRF 异常处理器，确保所有异常都被记录到日志
+    """
+    response = exception_handler(exc, context)
+    
+    request = context.get('request')
+    view = context.get('view')
+    view_name = view.__class__.__name__ if view else 'UnknownView'
+    
+    if response is not None:
+        status_code = response.status_code
+        if 400 <= status_code < 500:
+            logger.warning(
+                f"[DRF CLIENT ERROR] {request.method if request else 'N/A'} "
+                f"{request.path if request else 'N/A'} | "
+                f"View: {view_name} | Status: {status_code} | "
+                f"Error: {type(exc).__name__}: {str(exc)}"
+            )
+        elif status_code >= 500:
+            logger.error(
+                f"[DRF SERVER ERROR] {request.method if request else 'N/A'} "
+                f"{request.path if request else 'N/A'} | "
+                f"View: {view_name} | Status: {status_code} | "
+                f"Error: {type(exc).__name__}: {str(exc)}"
+            )
+            logger.error(f"[DRF EXCEPTION STACKTRACE]\n{traceback.format_exc()}")
+        
+        if isinstance(response, Response):
+            response.data = {
+                'code': status_code,
+                'error': response.data.get('detail', str(exc)) if isinstance(response.data, dict) else str(response.data),
+                **(response.data if isinstance(response.data, dict) else {})
+            }
+    else:
+        logger.critical(
+            f"[DRF UNHANDLED EXCEPTION] {request.method if request else 'N/A'} "
+            f"{request.path if request else 'N/A'} | "
+            f"View: {view_name} | "
+            f"Exception: {type(exc).__name__}: {str(exc)}"
+        )
+        logger.critical(f"[DRF EXCEPTION STACKTRACE]\n{traceback.format_exc()}")
+        
+        response = Response(
+            {
+                'code': 500,
+                'error': '服务器内部错误',
+                'detail': str(exc) if settings.DEBUG else '请联系管理员',
+            },
+            status=500
+        )
+    
+    return response
