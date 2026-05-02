@@ -170,36 +170,53 @@ class LoginView(APIView):
         }
     )
     def post(self, request):
-        serializer = LoginSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
+        import logging
+        logger = logging.getLogger(__name__)
         
-        user = serializer.validated_data['user']
-        
-        refresh = RefreshToken.for_user(user)
-        
-        OperationLog.objects.create(
-            user=user,
-            log_type='login',
-            module='认证',
-            content=f'用户 {user.username} 登录系统',
-            request_method='POST',
-            request_url=request.path,
-            ip_address=request.META.get('REMOTE_ADDR'),
-            user_agent=request.META.get('HTTP_USER_AGENT'),
-            status=True
-        )
-        
-        user_serializer = UserSerializer(user)
-        
-        return Response({
-            'code': 200,
-            'message': '登录成功',
-            'data': {
-                'access': str(refresh.access_token),
-                'refresh': str(refresh),
-                'user': user_serializer.data
-            }
-        })
+        try:
+            username = request.data.get('username', 'N/A')
+            logger.info(f'[Login] Login attempt from user: {username}')
+            
+            serializer = LoginSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            
+            user = serializer.validated_data['user']
+            logger.info(f'[Login] User authenticated successfully: {user.username}')
+            
+            refresh = RefreshToken.for_user(user)
+            
+            OperationLog.objects.create(
+                user=user,
+                log_type='login',
+                module='认证',
+                content=f'用户 {user.username} 登录系统',
+                request_method='POST',
+                request_url=request.path,
+                ip_address=request.META.get('REMOTE_ADDR'),
+                user_agent=request.META.get('HTTP_USER_AGENT'),
+                status=True
+            )
+            
+            user_serializer = UserSerializer(user)
+            
+            logger.info(f'[Login] Login successful for user: {user.username}')
+            
+            return Response({
+                'code': 200,
+                'message': '登录成功',
+                'data': {
+                    'access': str(refresh.access_token),
+                    'refresh': str(refresh),
+                    'user': user_serializer.data
+                }
+            })
+            
+        except Exception as e:
+            logger.error(f'[Login] Login failed: {str(e)}', exc_info=True)
+            return Response(
+                {'code': 401, 'message': f'登录失败: {str(e)}'},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
 
 
 class LogoutView(APIView):
@@ -207,24 +224,39 @@ class LogoutView(APIView):
     用户登出视图
     """
     def post(self, request):
-        user = request.user
+        import logging
+        logger = logging.getLogger(__name__)
         
-        OperationLog.objects.create(
-            user=user,
-            log_type='logout',
-            module='认证',
-            content=f'用户 {user.username} 登出系统',
-            request_method='POST',
-            request_url=request.path,
-            ip_address=request.META.get('REMOTE_ADDR'),
-            user_agent=request.META.get('HTTP_USER_AGENT'),
-            status=True
-        )
-        
-        return Response({
-            'code': 200,
-            'message': '登出成功'
-        })
+        try:
+            user = request.user
+            logger.info(f'[Logout] User logout attempt: {user.username if user.is_authenticated else "Anonymous"}')
+            
+            if user.is_authenticated:
+                OperationLog.objects.create(
+                    user=user,
+                    log_type='logout',
+                    module='认证',
+                    content=f'用户 {user.username} 登出系统',
+                    request_method='POST',
+                    request_url=request.path,
+                    ip_address=request.META.get('REMOTE_ADDR'),
+                    user_agent=request.META.get('HTTP_USER_AGENT'),
+                    status=True
+                )
+                
+                logger.info(f'[Logout] User logged out successfully: {user.username}')
+            
+            return Response({
+                'code': 200,
+                'message': '登出成功'
+            })
+            
+        except Exception as e:
+            logger.error(f'[Logout] Logout failed: {str(e)}', exc_info=True)
+            return Response(
+                {'code': 500, 'message': f'登出失败: {str(e)}'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 
 class UserInfoView(APIView):
@@ -232,13 +264,26 @@ class UserInfoView(APIView):
     获取当前用户信息
     """
     def get(self, request):
-        user = request.user
-        serializer = UserInfoSerializer(user)
-        return Response({
-            'code': 200,
-            'message': '获取成功',
-            'data': serializer.data
-        })
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        try:
+            user = request.user
+            logger.info(f'[UserInfo] Getting user info for: {user.username if user.is_authenticated else "Anonymous"}')
+            
+            serializer = UserInfoSerializer(user)
+            return Response({
+                'code': 200,
+                'message': '获取成功',
+                'data': serializer.data
+            })
+            
+        except Exception as e:
+            logger.error(f'[UserInfo] Failed to get user info: {str(e)}', exc_info=True)
+            return Response(
+                {'code': 500, 'message': f'获取用户信息失败: {str(e)}'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 
 class PasswordChangeView(APIView):

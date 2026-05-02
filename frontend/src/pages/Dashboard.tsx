@@ -40,7 +40,7 @@ const Dashboard: React.FC = () => {
         pendingVouchersRes,
         bankAccountsRes,
         periodRes,
-      ] = await Promise.all([
+      ] = await Promise.allSettled([
         customerReceivableApi.list({ page_size: 1000 }),
         supplierPayableApi.list({ page_size: 1000 }),
         voucherApi.getPendingApproval(),
@@ -48,27 +48,73 @@ const Dashboard: React.FC = () => {
         accountingPeriodApi.getCurrent(),
       ])
 
-      const totalReceivable = receivablesRes.results.reduce((sum, item) => sum + item.pending_amount, 0)
-      const totalPayable = payablesRes.results.reduce((sum, item) => sum + item.pending_amount, 0)
-      const totalBankBalance = bankAccountsRes.results.reduce((sum, item) => sum + item.current_balance, 0)
+      let totalReceivable = 0
+      let totalPayable = 0
+      let pendingVouchers = 0
+      let totalBankBalance = 0
+
+      if (receivablesRes.status === 'fulfilled') {
+        totalReceivable = receivablesRes.value.results.reduce((sum, item) => sum + item.pending_amount, 0)
+      } else {
+        console.warn('获取应收账款列表失败:', receivablesRes.reason)
+      }
+
+      if (payablesRes.status === 'fulfilled') {
+        totalPayable = payablesRes.value.results.reduce((sum, item) => sum + item.pending_amount, 0)
+      } else {
+        console.warn('获取应付账款列表失败:', payablesRes.reason)
+      }
+
+      if (pendingVouchersRes.status === 'fulfilled') {
+        pendingVouchers = pendingVouchersRes.value.length || 0
+      } else {
+        console.warn('获取待审核凭证失败:', pendingVouchersRes.reason)
+      }
+
+      if (bankAccountsRes.status === 'fulfilled') {
+        totalBankBalance = bankAccountsRes.value.results.reduce((sum, item) => sum + item.current_balance, 0)
+      } else {
+        console.warn('获取银行账户列表失败:', bankAccountsRes.reason)
+      }
 
       setStats({
         totalReceivable,
         totalPayable,
-        pendingVouchers: pendingVouchersRes.length || 0,
+        pendingVouchers,
         totalBankBalance,
       })
 
-      const overdueReceivablesRes = await customerReceivableApi.getOverdue()
-      const overduePayablesRes = await supplierPayableApi.getOverdue()
-      const vouchersRes = await voucherApi.list({ page_size: 10, ordering: '-created_at' })
+      if (periodRes.status === 'fulfilled') {
+        setCurrentPeriod(periodRes.value)
+      } else {
+        console.warn('获取当前会计期间失败:', periodRes.reason)
+      }
 
-      setOverdueReceivables(overdueReceivablesRes.slice(0, 5))
-      setOverduePayables(overduePayablesRes.slice(0, 5))
-      setRecentVouchers(vouchersRes.results)
-      setCurrentPeriod(periodRes)
+      const [overdueReceivablesRes, overduePayablesRes, vouchersRes] = await Promise.allSettled([
+        customerReceivableApi.getOverdue(),
+        supplierPayableApi.getOverdue(),
+        voucherApi.list({ page_size: 10, ordering: '-created_at' }),
+      ])
+
+      if (overdueReceivablesRes.status === 'fulfilled') {
+        setOverdueReceivables(overdueReceivablesRes.value.slice(0, 5))
+      } else {
+        console.warn('获取逾期应收账款失败:', overdueReceivablesRes.reason)
+      }
+
+      if (overduePayablesRes.status === 'fulfilled') {
+        setOverduePayables(overduePayablesRes.value.slice(0, 5))
+      } else {
+        console.warn('获取逾期应付账款失败:', overduePayablesRes.reason)
+      }
+
+      if (vouchersRes.status === 'fulfilled') {
+        setRecentVouchers(vouchersRes.value.results)
+      } else {
+        console.warn('获取凭证列表失败:', vouchersRes.reason)
+      }
     } catch (error) {
-      message.error('获取数据失败')
+      console.error('Dashboard数据加载错误:', error)
     } finally {
       setLoading(false)
     }
@@ -223,8 +269,6 @@ const Dashboard: React.FC = () => {
                   point={{ size: 5, shape: 'diamond' }}
                   label={{ style: { fill: '#aaa' } }}
                   tooltip={{ shared: true, showMarkers: false }}
-                  state={{ active: { shadow: false } }}
-                  interaction={{ type: 'active-region' }}
                 />
               </div>
             </Card>

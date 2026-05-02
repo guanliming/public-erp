@@ -22,7 +22,7 @@ import {
   TransactionOutlined,
   ShoppingOutlined,
   ShopOutlined,
-  InventoryOutlined,
+  InboxOutlined,
   CarOutlined,
 } from '@ant-design/icons'
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
@@ -170,7 +170,7 @@ const menuItems: MenuProps['items'] = [
       },
       {
         key: '/supply-chain/inventory',
-        icon: <InventoryOutlined />,
+        icon: <InboxOutlined />,
         label: '库存查询',
       },
       {
