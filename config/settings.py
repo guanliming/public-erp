@@ -193,29 +193,10 @@ LOGGING = {
             'format': '{levelname} {asctime} {module} {process:d} {thread:d} {message}',
             'style': '{',
         },
-        'simple': {
-            'format': '{levelname} {message}',
-            'style': '{',
-        },
-        'standard': {
-            'format': '[{asctime}] {levelname} [{name}:{lineno}] {message}',
-            'style': '{',
-            'datefmt': '%Y-%m-%d %H:%M:%S',
-        },
-        'request': {
-            'format': '[{asctime}] {levelname} [REQUEST] {method} {path} - {status_code} ({duration}ms)',
-            'style': '{',
-            'datefmt': '%Y-%m-%d %H:%M:%S',
-        },
         'detailed': {
             'format': '[{asctime}] {levelname} [{name}:{lineno}] {funcName}() - {message}',
             'style': '{',
             'datefmt': '%Y-%m-%d %H:%M:%S',
-        },
-    },
-    'filters': {
-        'require_debug_true': {
-            '()': 'django.utils.log.RequireDebugTrue',
         },
     },
     'handlers': {
@@ -223,13 +204,6 @@ LOGGING = {
             'level': 'DEBUG',
             'class': 'logging.StreamHandler',
             'formatter': 'detailed',
-            'stream': 'ext://sys.stdout',
-        },
-        'console_debug': {
-            'level': 'DEBUG',
-            'filters': ['require_debug_true'],
-            'class': 'logging.StreamHandler',
-            'formatter': 'standard',
         },
         'file': {
             'level': 'INFO',
@@ -249,21 +223,15 @@ LOGGING = {
             'formatter': 'verbose',
             'encoding': 'utf-8',
         },
-        'error_console': {
-            'level': 'ERROR',
-            'class': 'logging.StreamHandler',
-            'formatter': 'detailed',
-            'stream': 'ext://sys.stderr',
-        },
     },
     'loggers': {
         'django': {
-            'handlers': ['console', 'file', 'error_file', 'error_console'],
+            'handlers': ['console', 'file', 'error_file'],
             'level': 'INFO',
             'propagate': True,
         },
         'django.request': {
-            'handlers': ['console', 'file', 'error_file', 'error_console'],
+            'handlers': ['console', 'file', 'error_file'],
             'level': 'DEBUG',
             'propagate': True,
         },
@@ -278,22 +246,22 @@ LOGGING = {
             'propagate': True,
         },
         'rest_framework': {
-            'handlers': ['console', 'file', 'error_file', 'error_console'],
+            'handlers': ['console', 'file', 'error_file'],
             'level': 'DEBUG',
             'propagate': True,
         },
         'apps': {
-            'handlers': ['console', 'file', 'error_file', 'error_console'],
+            'handlers': ['console', 'file', 'error_file'],
             'level': 'DEBUG',
             'propagate': True,
         },
         'config': {
-            'handlers': ['console', 'file', 'error_file', 'error_console'],
+            'handlers': ['console', 'file', 'error_file'],
             'level': 'DEBUG',
             'propagate': True,
         },
         '': {
-            'handlers': ['console', 'file', 'error_file', 'error_console'],
+            'handlers': ['console', 'file', 'error_file'],
             'level': 'DEBUG' if DEBUG else 'INFO',
             'propagate': True,
         },

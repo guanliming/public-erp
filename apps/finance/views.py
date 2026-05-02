@@ -72,6 +72,8 @@ class AccountingPeriodViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'], url_path='current')
     def get_current_period(self, request):
         import logging
+        from django.db import IntegrityError
+        
         logger = logging.getLogger(__name__)
         
         today = timezone.now().date()
@@ -104,17 +106,25 @@ class AccountingPeriodViewSet(viewsets.ModelViewSet):
             
             logger.info(f'[AccountingPeriod] Creating period: {year}年{month}月, start: {start_date}, end: {end_date}')
             
-            period = AccountingPeriod.objects.create(
-                year=year,
-                period=month,
-                name=f'{year}年{month}月',
-                start_date=start_date,
-                end_date=end_date,
-                status='active',
-                is_closed=False
-            )
-            
-            logger.info(f'[AccountingPeriod] Created period successfully: {period}')
+            try:
+                period = AccountingPeriod.objects.create(
+                    year=year,
+                    period=month,
+                    name=f'{year}年{month}月',
+                    start_date=start_date,
+                    end_date=end_date,
+                    status='active',
+                    is_closed=False
+                )
+                logger.info(f'[AccountingPeriod] Created period successfully: {period}')
+            except IntegrityError as e:
+                logger.warning(f'[AccountingPeriod] IntegrityError caught, period may have been created by another request: {str(e)}')
+                period = AccountingPeriod.objects.filter(
+                    year=year,
+                    period=month
+                ).first()
+                if not period:
+                    raise e
             
             serializer = self.get_serializer(period)
             return Response(serializer.data)
