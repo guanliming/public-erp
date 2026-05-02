@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Button, Table, Modal, Form, Input, Select, Space, message, Popconfirm, Card, InputNumber, DatePicker, Descriptions, Tag, Drawer, Divider } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined, EyeOutlined, CheckCircleOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
+import dayjs from 'dayjs'
 import { purchaseOrderApi, supplierApi, warehouseApi, productApi } from '@/services/supplyChain'
 import type { PurchaseOrder, PurchaseOrderItem, Supplier, Warehouse, Product } from '@/types'
 
@@ -49,7 +50,7 @@ const PurchaseOrderManagement: React.FC = () => {
     setEditRecord(null)
     form.resetFields()
     form.setFieldsValue({
-      order_date: new Date(),
+      order_date: dayjs(),
       currency: 'CNY',
       exchange_rate: 1,
       tax_rate: 13,
@@ -72,8 +73,8 @@ const PurchaseOrderManagement: React.FC = () => {
       ...record,
       supplier: record.supplier?.id,
       warehouse: record.warehouse?.id,
-      order_date: record.order_date,
-      delivery_date: record.delivery_date,
+      order_date: record.order_date ? dayjs(record.order_date) : undefined,
+      delivery_date: record.delivery_date ? dayjs(record.delivery_date) : undefined,
     })
     setModalVisible(true)
   }

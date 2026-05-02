@@ -38,18 +38,18 @@ export interface PaginationResponse<T> {
 }
 
 export interface AccountingPeriod {
-  id: number
+  id: number | null
   name: string
-  start_date: string
-  end_date: string
+  start_date: string | null
+  end_date: string | null
   year: number
   period: number
   status: string
   is_closed: boolean
-  closed_at?: string
-  closed_by?: User
-  created_at: string
-  updated_at: string
+  closed_at?: string | null
+  closed_by?: User | null
+  created_at?: string
+  updated_at?: string
 }
 
 export interface AccountCategory {
