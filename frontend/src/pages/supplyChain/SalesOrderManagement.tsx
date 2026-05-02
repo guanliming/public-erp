@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Button, Table, Modal, Form, Input, Select, Space, message, Popconfirm, Card, InputNumber, DatePicker, Descriptions, Tag, Drawer, Divider } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, ReloadOutlined, EyeOutlined, CheckCircleOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
-import { salesOrderApi, customerApi, warehouseApi, productApi } from '@/services/supplyChain'
+import { salesOrderApi, warehouseApi, productApi } from '@/services/supplyChain'
 import type { SalesOrder, SalesOrderItem, Warehouse, Product } from '@/types'
 
 const { Option } = Select
@@ -10,7 +10,6 @@ const { TextArea } = Input
 
 const SalesOrderManagement: React.FC = () => {
   const [data, setData] = useState<SalesOrder[]>([])
-  const [customers, setCustomers] = useState<any[]>([])
   const [warehouses, setWarehouses] = useState<Warehouse[]>([])
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(false)
