@@ -72,7 +72,7 @@ class AccountingPeriodViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'], url_path='current')
     def get_current_period(self, request):
         import logging
-        from django.db import IntegrityError
+        from django.db import transaction, IntegrityError
         
         logger = logging.getLogger(__name__)
         
@@ -107,18 +107,24 @@ class AccountingPeriodViewSet(viewsets.ModelViewSet):
             logger.info(f'[AccountingPeriod] Creating period: {year}年{month}月, start: {start_date}, end: {end_date}')
             
             try:
-                period = AccountingPeriod.objects.create(
-                    year=year,
-                    period=month,
-                    name=f'{year}年{month}月',
-                    start_date=start_date,
-                    end_date=end_date,
-                    status='active',
-                    is_closed=False
-                )
-                logger.info(f'[AccountingPeriod] Created period successfully: {period}')
+                with transaction.atomic():
+                    period, created = AccountingPeriod.objects.get_or_create(
+                        year=year,
+                        period=month,
+                        defaults={
+                            'name': f'{year}年{month}月',
+                            'start_date': start_date,
+                            'end_date': end_date,
+                            'status': 'active',
+                            'is_closed': False
+                        }
+                    )
+                    if created:
+                        logger.info(f'[AccountingPeriod] Created new period: {period}')
+                    else:
+                        logger.info(f'[AccountingPeriod] Found existing period: {period}')
             except IntegrityError as e:
-                logger.warning(f'[AccountingPeriod] IntegrityError caught, period may have been created by another request: {str(e)}')
+                logger.warning(f'[AccountingPeriod] Race condition detected, fetching existing period: {str(e)}')
                 period = AccountingPeriod.objects.filter(
                     year=year,
                     period=month
