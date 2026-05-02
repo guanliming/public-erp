@@ -56,6 +56,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'config.middleware.RequestLoggingMiddleware',
+    'config.middleware.ExceptionHandlerMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -199,6 +201,11 @@ LOGGING = {
             'style': '{',
             'datefmt': '%Y-%m-%d %H:%M:%S',
         },
+        'request': {
+            'format': '[{asctime}] {levelname} [REQUEST] {method} {path} - {status_code} ({duration}ms)',
+            'style': '{',
+            'datefmt': '%Y-%m-%d %H:%M:%S',
+        },
     },
     'filters': {
         'require_debug_true': {
@@ -207,6 +214,11 @@ LOGGING = {
     },
     'handlers': {
         'console': {
+            'level': 'DEBUG',
+            'class': 'logging.StreamHandler',
+            'formatter': 'standard',
+        },
+        'console_debug': {
             'level': 'DEBUG',
             'filters': ['require_debug_true'],
             'class': 'logging.StreamHandler',
@@ -252,6 +264,16 @@ LOGGING = {
             'level': 'DEBUG',
             'propagate': True,
         },
+        'config': {
+            'handlers': ['console', 'file', 'error_file'],
+            'level': 'DEBUG',
+            'propagate': True,
+        },
+        '': {
+            'handlers': ['console', 'file'],
+            'level': 'INFO',
+            'propagate': True,
+        },
     },
 }
 
@@ -260,3 +282,8 @@ import os
 LOGS_DIR = BASE_DIR / 'logs'
 if not os.path.exists(LOGS_DIR):
     os.makedirs(LOGS_DIR)
+
+import logging
+logger = logging.getLogger(__name__)
+logger.info(f'[SETTINGS] Django settings loaded. DEBUG={DEBUG}')
+logger.info(f'[SETTINGS] Database: {os.getenv("DB_NAME", "public_erp")} @ {os.getenv("DB_HOST", "127.0.0.1")}:{os.getenv("DB_PORT", "3306")}')
