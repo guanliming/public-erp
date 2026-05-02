@@ -71,21 +71,76 @@ class AccountingPeriodViewSet(viewsets.ModelViewSet):
     
     @action(detail=False, methods=['get'], url_path='current')
     def get_current_period(self, request):
+        import logging
+        from django.db import transaction, IntegrityError
+        
+        logger = logging.getLogger(__name__)
+        
         today = timezone.now().date()
-        period = AccountingPeriod.objects.filter(
-            start_date__lte=today,
-            end_date__gte=today,
-            is_closed=False
-        ).first()
+        logger.info(f'[AccountingPeriod] Getting current period for date: {today}')
         
-        if not period:
-            period = AccountingPeriod.objects.filter(is_closed=False).order_by('-year', '-period').first()
-        
-        if period:
+        try:
+            period = AccountingPeriod.objects.filter(
+                start_date__lte=today,
+                end_date__gte=today,
+                is_closed=False
+            ).first()
+            logger.info(f'[AccountingPeriod] Found period matching current date: {period}')
+            
+            if not period:
+                period = AccountingPeriod.objects.filter(is_closed=False).order_by('-year', '-period').first()
+                logger.info(f'[AccountingPeriod] Found latest open period: {period}')
+            
+            if period:
+                serializer = self.get_serializer(period)
+                return Response(serializer.data)
+            
+            logger.info('[AccountingPeriod] No existing period found, creating new one...')
+            
+            from dateutil.relativedelta import relativedelta
+            year = today.year
+            month = today.month
+            
+            start_date = datetime(year, month, 1).date()
+            end_date = start_date + relativedelta(months=1) - relativedelta(days=1)
+            
+            logger.info(f'[AccountingPeriod] Creating period: {year}年{month}月, start: {start_date}, end: {end_date}')
+            
+            try:
+                with transaction.atomic():
+                    period, created = AccountingPeriod.objects.get_or_create(
+                        year=year,
+                        period=month,
+                        defaults={
+                            'name': f'{year}年{month}月',
+                            'start_date': start_date,
+                            'end_date': end_date,
+                            'status': 'active',
+                            'is_closed': False
+                        }
+                    )
+                    if created:
+                        logger.info(f'[AccountingPeriod] Created new period: {period}')
+                    else:
+                        logger.info(f'[AccountingPeriod] Found existing period: {period}')
+            except IntegrityError as e:
+                logger.warning(f'[AccountingPeriod] Race condition detected, fetching existing period: {str(e)}')
+                period = AccountingPeriod.objects.filter(
+                    year=year,
+                    period=month
+                ).first()
+                if not period:
+                    raise e
+            
             serializer = self.get_serializer(period)
             return Response(serializer.data)
-        
-        return Response({'error': '没有可用的会计期间'}, status=status.HTTP_404_NOT_FOUND)
+            
+        except Exception as e:
+            logger.error(f'[AccountingPeriod] Error in get_current_period: {str(e)}', exc_info=True)
+            return Response(
+                {'error': f'获取会计期间失败: {str(e)}'}, 
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 
 class AccountCategoryViewSet(viewsets.ModelViewSet):
